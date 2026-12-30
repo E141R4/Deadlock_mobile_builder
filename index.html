@@ -1,0 +1,2299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DEADLOCK // BUILD LAB</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg-dark: #14171a;
+    --bg-panel: #1e2328;
+    --bg-shop: #6c6352;
+    --bg-cat: #474238;
+    --teal-header: #5c9ea5;
+    --gold: #e8c36e;
+    --weapon: #e08b36;
+    --vitality: #6eb344;
+    --spirit: #a56de2;
+    --text-main: #f3ede2;
+    --text-muted: #bdb4a4;
+    --danger: #d9534f;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-dark);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 140px;
+    overscroll-behavior-y: none;
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #171b1f;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    font-size: 14px;
+    color: var(--text-main);
+  }
+  .brand-icon {
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid var(--teal-header);
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+    color: var(--teal-header);
+    font-size: 13px;
+  }
+
+  .topbar-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .hero-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: #252b32;
+    border: 1px solid rgba(255,255,255,0.14);
+    color: var(--text-main);
+    padding: 5px 10px 5px 5px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .hero-btn:hover { border-color: var(--gold); }
+  .hero-btn img, .hero-btn .mini-mono {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 15%;
+    background: #363e47;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    color: var(--gold);
+  }
+
+  .api-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 16px;
+    background: #22282e;
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .api-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #777;
+  }
+  .api-dot.live { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+  .api-dot.offline { background: #f59e0b; }
+  .api-dot.loading { background: #38bdf8; animation: pulse 1s infinite; }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .btn-sm {
+    background: #262c33;
+    border: 1px solid rgba(255,255,255,0.14);
+    color: var(--text-main);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn-sm:hover { background: #323a44; }
+  .btn-primary {
+    background: var(--teal-header);
+    color: #0f1c1e;
+    border: none;
+    font-weight: 700;
+  }
+  .btn-primary:hover { background: #6fb2b9; }
+  .btn-danger {
+    background: rgba(217, 83, 79, 0.22);
+    border: 1px solid rgba(217, 83, 79, 0.5);
+    color: #ffb4b2;
+  }
+
+  /* Navigation Tabs */
+  .nav-tabs {
+    position: sticky;
+    top: 48px;
+    z-index: 45;
+    background: #1b2025;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 8px 12px;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+
+  .nav-tab {
+    flex: 0 0 auto;
+    padding: 7px 13px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: 0.15s;
+  }
+  .nav-tab:hover { background: rgba(255,255,255,0.06); color: var(--text-main); }
+  .nav-tab.active { color: #161411; }
+  .nav-tab.active[data-tab="build"] { background: var(--teal-header); color: #102022; }
+  .nav-tab.active[data-tab="weapon"] { background: var(--weapon); }
+  .nav-tab.active[data-tab="vitality"] { background: var(--vitality); }
+  .nav-tab.active[data-tab="spirit"] { background: var(--spirit); color: #fff; }
+  .nav-tab.active[data-tab="search"] { background: var(--gold); }
+  .nav-tab.active[data-tab="abilities"] { background: #cbd5e1; }
+
+  /* Main Container */
+  .container {
+    max-width: 1180px;
+    margin: 12px auto;
+    padding: 0 10px;
+  }
+
+  .shop-board {
+    background: var(--bg-shop);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  /* Build Header */
+  .build-header {
+    background: var(--teal-header);
+    color: #102124;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .build-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 180px;
+  }
+  .build-title-input {
+    background: rgba(255,255,255,0.28);
+    border: 1px solid rgba(16,33,36,0.25);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-weight: 800;
+    font-size: 15px;
+    color: #0e1e20;
+    width: 100%;
+    max-width: 280px;
+  }
+  .build-title-input:focus { outline: none; background: rgba(255,255,255,0.5); }
+
+  .build-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .build-btn {
+    background: rgba(255,255,255,0.85);
+    color: #132225;
+    border: none;
+    border-radius: 16px;
+    padding: 6px 12px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .build-btn:hover { background: #fff; }
+
+  .board-body { padding: 12px; }
+
+  .hint-bar {
+    font-size: 12px;
+    color: #ece4d5;
+    background: rgba(0,0,0,0.22);
+    padding: 8px 11px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Categories Grid */
+  .categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+
+  .category-box {
+    background: var(--bg-cat);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    cursor: pointer;
+  }
+  .category-box.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(232,195,110,0.25);
+  }
+
+  .cat-head {
+    background: rgba(0,0,0,0.24);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .cat-title-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .cat-check {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid var(--text-muted);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  .category-box.selected .cat-check {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1c1812;
+    font-weight: 900;
+  }
+  .cat-name {
+    font-weight: 800;
+    font-size: 13px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cat-souls {
+    font-size: 11px;
+    color: #b7f0d2;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .cat-head-btns { display: flex; gap: 4px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.08);
+    border: none;
+    color: #e6dfd2;
+    border-radius: 4px;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    font-size: 12px;
+    display: grid;
+    place-items: center;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.18); }
+
+  .cat-note-wrap { padding: 6px 10px 0; }
+  .cat-note {
+    width: 100%;
+    background: rgba(0,0,0,0.22);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 5px;
+    color: #e6decb;
+    font-size: 11.5px;
+    padding: 5px 7px;
+    resize: vertical;
+    min-height: 30px;
+    font-family: inherit;
+  }
+  .cat-note:focus { outline: none; border-color: var(--gold); }
+
+  .cat-items {
+    padding: 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    gap: 7px;
+    min-height: 92px;
+  }
+  .cat-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 20px 8px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.45);
+    border: 1px dashed rgba(255,255,255,0.18);
+    border-radius: 6px;
+  }
+
+  /* Shop Banners & Tiers */
+  .shop-banner {
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    color: #181410;
+  }
+  .shop-banner.weapon { background: var(--weapon); }
+  .shop-banner.vitality { background: var(--vitality); }
+  .shop-banner.spirit { background: var(--spirit); color: #fff; }
+  .shop-banner.search { background: #3b4249; color: #fff; }
+  .shop-banner.abilities { background: #2e3b46; color: #fff; }
+
+  .tier-section {
+    margin-bottom: 14px;
+    background: rgba(0,0,0,0.22);
+    border-radius: 8px;
+    padding: 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .tier-section:last-child { margin-bottom: 0; }
+
+  .tier-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 9px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .tier-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 26px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-weight: 900;
+    font-size: 12px;
+    color: #15120e;
+  }
+  .tier-badge.weapon { background: var(--weapon); }
+  .tier-badge.vitality { background: var(--vitality); }
+  .tier-badge.spirit { background: var(--spirit); color: #fff; }
+
+  .tier-cost { font-weight: 800; font-size: 14px; color: #9bf2cb; }
+  .tier-count { margin-left: auto; font-size: 11px; color: var(--text-muted); }
+
+  .items-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+    gap: 8px;
+  }
+
+  /* Item Card */
+  .item-card {
+    position: relative;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #2b261f;
+    border: 1.5px solid rgba(255,255,255,0.14);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.1s, border-color 0.12s, opacity 0.15s;
+    user-select: none;
+  }
+  .item-card:hover { transform: translateY(-1px); border-color: var(--gold); }
+  .item-card.active-select { border-color: #fff; box-shadow: 0 0 0 2px var(--gold); }
+  .item-card.absorbed { opacity: 0.62; }
+
+  .item-art {
+    position: relative;
+    aspect-ratio: 1 / 0.85;
+    background: #efe6d4;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .item-card.slot-weapon .item-art { background: linear-gradient(180deg, #f7e6cf 0%, #e4c69c 100%); }
+  .item-card.slot-vitality .item-art { background: linear-gradient(180deg, #e5f3da 0%, #c1dfa9 100%); }
+  .item-card.slot-spirit .item-art { background: linear-gradient(180deg, #eee3fa 0%, #d1baf0 100%); }
+
+  .item-art img {
+    width: 78%;
+    height: 78%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.25));
+  }
+  .item-mono {
+    font-weight: 900;
+    font-size: 20px;
+    color: rgba(20,18,14,0.65);
+    letter-spacing: -0.03em;
+  }
+
+  .card-tier-tag {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 1px 4px;
+    border-radius: 3px;
+    color: #16120e;
+  }
+  .slot-weapon .card-tier-tag { background: var(--weapon); }
+  .slot-vitality .card-tier-tag { background: var(--vitality); }
+  .slot-spirit .card-tier-tag { background: var(--spirit); color: #fff; }
+
+  .card-owned-tag {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    background: #16a34a;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 900;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+  .card-absorbed-tag {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    background: var(--gold);
+    color: #17130c;
+    font-size: 10px;
+    font-weight: 900;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+  }
+
+  .card-active-pill {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #161718;
+    color: #fff;
+    font-size: 8px;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 2px;
+    letter-spacing: 0.06em;
+  }
+
+  .item-label {
+    padding: 4px 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    color: #191612;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    word-break: break-word;
+  }
+  .slot-weapon .item-label { background: #e3a35c; }
+  .slot-vitality .item-label { background: #94ca6e; }
+  .slot-spirit .item-label { background: #be95ea; }
+
+  /* Search & Inputs */
+  .search-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: #1e2328;
+    color: #fff;
+    font-size: 14px;
+    margin-bottom: 12px;
+    font-family: inherit;
+  }
+  .search-input:focus { outline: none; border-color: var(--gold); }
+
+  /* Abilities View */
+  .abilities-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+  }
+  .ability-card {
+    background: #2b3036;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 11px;
+  }
+  .ability-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .ability-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: #181c20;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-weight: 900;
+    color: var(--gold);
+  }
+  .ability-icon img { width: 100%; height: 100%; object-fit: cover; }
+  .ability-name { font-weight: 800; font-size: 14px; }
+  .ability-key { font-size: 11px; color: var(--teal-header); font-weight: 700; }
+  .ability-desc { font-size: 12px; color: #d5cdc0; line-height: 1.4; }
+
+  /* Floating 4,800 Investment Tracker */
+  .invest-widget {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    z-index: 60;
+    width: 286px;
+    max-width: calc(100vw - 24px);
+    background: rgba(20, 24, 28, 0.96);
+    border: 1.5px solid var(--gold);
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.65);
+    backdrop-filter: blur(8px);
+    overflow: hidden;
+  }
+  .invest-widget.collapsed { width: auto; min-width: 210px; }
+  .invest-head {
+    padding: 8px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    background: rgba(232,195,110,0.1);
+  }
+  .invest-title { font-size: 11.5px; font-weight: 800; letter-spacing: 0.05em; color: var(--gold); }
+  .invest-sub { font-size: 10.5px; color: var(--text-muted); }
+  .invest-mini-nums { display: flex; gap: 8px; font-size: 11px; font-weight: 800; }
+  .invest-body { padding: 9px 11px 11px; display: flex; flex-direction: column; gap: 8px; }
+  .invest-widget.collapsed .invest-body { display: none; }
+
+  .inv-row-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 3px; }
+  .inv-bar-bg { height: 7px; border-radius: 4px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .inv-bar-fill { height: 100%; border-radius: 4px; transition: width 0.2s; }
+  .inv-status { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+  .inv-status.done { color: #4ade80; font-weight: 700; }
+  .inv-absorbed-note {
+    font-size: 10.5px;
+    color: var(--gold);
+    background: rgba(232,195,110,0.1);
+    border: 1px solid rgba(232,195,110,0.28);
+    border-radius: 6px;
+    padding: 5px 7px;
+    line-height: 1.35;
+  }
+
+  /* Floating Bottom Action Bar */
+  .action-bar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 72px;
+    z-index: 70;
+    width: min(460px, calc(100vw - 20px));
+    background: #1b2128;
+    border: 1.5px solid var(--teal-header);
+    border-radius: 12px;
+    padding: 10px 12px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.75);
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .action-bar.show { display: flex; }
+  .action-bar-info { min-width: 0; flex: 1; }
+  .action-bar-name { font-weight: 800; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .action-bar-meta { font-size: 11px; color: #9bf2cb; font-weight: 600; }
+  .action-bar-btns { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(0,0,0,0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: #1c2228;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 12px;
+    width: min(760px, 100%);
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+  }
+  .modal-card.narrow { width: min(440px, 100%); }
+
+  .modal-head {
+    background: var(--teal-header);
+    color: #0e1e21;
+    padding: 12px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 900; }
+  .modal-head p { margin: 2px 0 0; font-size: 11.5px; opacity: 0.85; }
+  .modal-close {
+    background: rgba(0,0,0,0.2);
+    border: none;
+    color: #fff;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .modal-body { padding: 14px; overflow-y: auto; }
+
+  /* Hero Grid 3:4 */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+  }
+  .hero-card {
+    background: #262d35;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    transition: 0.12s;
+  }
+  .hero-card:hover { border-color: rgba(255,255,255,0.35); transform: translateY(-2px); }
+  .hero-card.current { border-color: var(--gold); }
+
+  .hero-portrait-wrap {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    background: linear-gradient(160deg, #2d3742, #1a2026);
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .hero-portrait-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 15%;
+    display: block;
+  }
+  .hero-mono { font-size: 26px; font-weight: 900; color: var(--gold); opacity: 0.85; }
+  .hero-badge-built {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: var(--gold);
+    color: #16130d;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+  .hero-card-name {
+    padding: 6px 5px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--text-main);
+    background: #1b2127;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Item Info Modal */
+  .info-header-row { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .info-icon-box {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    background: #ece3d2;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .info-icon-box img { width: 82%; height: 82%; object-fit: contain; }
+  .stat-chip {
+    display: inline-block;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 12px;
+    margin: 0 5px 5px 0;
+    color: #e6f5ec;
+  }
+  .info-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #d8d1c5;
+    margin: 10px 0;
+    background: rgba(0,0,0,0.25);
+    padding: 10px;
+    border-radius: 7px;
+  }
+  .craft-link {
+    display: inline-block;
+    background: rgba(92,158,165,0.2);
+    border: 1px solid rgba(92,158,165,0.45);
+    color: #bceef3;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+    margin: 2px 4px 2px 0;
+  }
+  .craft-link:hover { background: rgba(92,158,165,0.38); }
+
+  /* Category Picker & Exchange */
+  .cat-pick-list { display: flex; flex-direction: column; gap: 7px; }
+  .cat-pick-btn {
+    background: #272f38;
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #fff;
+    padding: 10px 12px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .cat-pick-btn:hover { border-color: var(--gold); background: #313b46; }
+
+  .exchange-section {
+    background: rgba(0,0,0,0.22);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .exchange-section h4 { margin: 0 0 8px; font-size: 13px; color: var(--gold); }
+  .code-box {
+    width: 100%;
+    min-height: 62px;
+    background: #14181d;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 6px;
+    color: #cfece6;
+    font-family: monospace;
+    font-size: 11px;
+    padding: 8px;
+    resize: vertical;
+    margin-bottom: 8px;
+  }
+
+  .toast {
+    position: fixed;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 120;
+    background: #162326;
+    border: 1px solid var(--teal-header);
+    color: #e6fafc;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    display: none;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast.show { display: block; }
+
+  @media (max-width: 600px) {
+    .items-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+    .hero-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .topbar { padding: 7px 10px; }
+    .brand span { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">◇</div>
+    <span>DEADLOCK // BUILD LAB</span>
+  </div>
+  <div class="topbar-controls">
+    <button class="hero-btn" id="open-hero-modal">
+      <span class="mini-mono" id="top-hero-avatar">H</span>
+      <span id="top-hero-name">Haze</span>
+      <span style="opacity:.6;font-size:10px">▼</span>
+    </button>
+    <div class="api-pill" id="api-status-pill" title="Нажми для статуса API">
+      <span class="api-dot loading" id="api-dot"></span>
+      <span id="api-status-text">Синхр...</span>
+    </div>
+    <button class="btn-sm" id="btn-refresh-api" title="Обновить из Deadlock API">↻</button>
+  </div>
+</header>
+
+<nav class="nav-tabs" id="nav-tabs">
+  <button class="nav-tab active" data-tab="build">★ Билд</button>
+  <button class="nav-tab" data-tab="weapon">🎯 Оружие</button>
+  <button class="nav-tab" data-tab="vitality">✚ Живучесть</button>
+  <button class="nav-tab" data-tab="spirit">✦ Спирит</button>
+  <button class="nav-tab" data-tab="search">🔍 Поиск</button>
+  <button class="nav-tab" data-tab="abilities">⚡ Абилки</button>
+</nav>
+
+<main class="container">
+  <div class="shop-board" id="main-board"></div>
+</main>
+
+<!-- Floating Action Bar ("Инфо" / "Добавить") -->
+<div class="action-bar" id="action-bar">
+  <div class="action-bar-info">
+    <div class="action-bar-name" id="ab-name">Item</div>
+    <div class="action-bar-meta" id="ab-meta">800 душ</div>
+  </div>
+  <div class="action-bar-btns" id="ab-btns"></div>
+</div>
+
+<!-- Floating 4,800 Investment Tracker -->
+<aside class="invest-widget" id="invest-widget">
+  <div class="invest-head" id="invest-toggle">
+    <div>
+      <div class="invest-title">ИНВЕСТИЦИИ 4,800</div>
+      <div class="invest-sub" id="inv-selected-label">Выбрано категорий: 0</div>
+    </div>
+    <div class="invest-mini-nums">
+      <span style="color:var(--weapon)" id="mini-w">0</span>
+      <span style="color:var(--vitality)" id="mini-v">0</span>
+      <span style="color:var(--spirit)" id="mini-s">0</span>
+      <span id="inv-chevron" style="color:var(--gold)">▼</span>
+    </div>
+  </div>
+  <div class="invest-body">
+    <div>
+      <div class="inv-row-top">
+        <span style="color:var(--weapon)">Weapon (Orange)</span>
+        <span id="inv-w-val">0 / 4,800</span>
+      </div>
+      <div class="inv-bar-bg"><div class="inv-bar-fill" id="inv-w-bar" style="width:0%;background:var(--weapon)"></div></div>
+      <div class="inv-status" id="inv-w-stat">Осталось 4,800</div>
+    </div>
+    <div>
+      <div class="inv-row-top">
+        <span style="color:var(--vitality)">Vitality (Green)</span>
+        <span id="inv-v-val">0 / 4,800</span>
+      </div>
+      <div class="inv-bar-bg"><div class="inv-bar-fill" id="inv-v-bar" style="width:0%;background:var(--vitality)"></div></div>
+      <div class="inv-status" id="inv-v-stat">Осталось 4,800</div>
+    </div>
+    <div>
+      <div class="inv-row-top">
+        <span style="color:var(--spirit)">Spirit (Purple)</span>
+        <span id="inv-s-val">0 / 4,800</span>
+      </div>
+      <div class="inv-bar-bg"><div class="inv-bar-fill" id="inv-s-bar" style="width:0%;background:var(--spirit)"></div></div>
+      <div class="inv-status" id="inv-s-stat">Осталось 4,800</div>
+    </div>
+    <div id="inv-absorbed-wrap" style="display:none" class="inv-absorbed-note"></div>
+    <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;">
+      <span style="color:var(--text-muted)">Всего (с учётом апгрейдов):</span>
+      <span style="color:#9bf2cb" id="inv-total-souls">0 душ</span>
+    </div>
+  </div>
+</aside>
+
+<!-- Hero Picker Modal -->
+<div class="modal-backdrop" id="hero-modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h3>ВЫБОР ГЕРОЯ</h3>
+        <p>Стартовый билд есть только у Haze — остальные герои начинаются пустыми</p>
+      </div>
+      <button class="modal-close" data-close="hero-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="text" class="search-input" id="hero-search-input" placeholder="Поиск героя...">
+      <div class="hero-grid" id="hero-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Item Info Modal -->
+<div class="modal-backdrop" id="info-modal">
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <div>
+        <h3 id="info-title">Предмет</h3>
+        <p id="info-sub">Tier I · 800 душ</p>
+      </div>
+      <button class="modal-close" data-close="info-modal">✕</button>
+    </div>
+    <div class="modal-body" id="info-body"></div>
+  </div>
+</div>
+
+<!-- Add to Category Modal -->
+<div class="modal-backdrop" id="cat-modal">
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <div>
+        <h3>ДОБАВИТЬ В КАТЕГОРИЮ</h3>
+        <p id="cat-modal-item-name">Выберите категорию билда</p>
+      </div>
+      <button class="modal-close" data-close="cat-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="cat-pick-list" id="cat-pick-list"></div>
+      <div style="margin-top:12px;display:flex;gap:6px;">
+        <input type="text" class="search-input" id="new-cat-inline" placeholder="Новая категория..." style="margin:0;flex:1">
+        <button class="btn-sm btn-primary" id="btn-create-add-cat">+ Создать</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Generic Input / Confirm Modal (no native prompt/confirm for Telegram WebView) -->
+<div class="modal-backdrop" id="dialog-modal">
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <div>
+        <h3 id="dialog-title">Действие</h3>
+      </div>
+      <button class="modal-close" data-close="dialog-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="dialog-msg" style="font-size:13px;color:#e5ded2;margin-bottom:10px;"></div>
+      <input type="text" class="search-input" id="dialog-input" style="display:none;margin-bottom:12px;">
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn-sm" data-close="dialog-modal">Отмена</button>
+        <button class="btn-sm btn-primary" id="dialog-confirm-btn">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Exchange (Export / Import) Modal -->
+<div class="modal-backdrop" id="exchange-modal">
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <div>
+        <h3>ОБМЕН БИЛДОМ</h3>
+        <p>Передача между телефонами без сервера</p>
+      </div>
+      <button class="modal-close" data-close="exchange-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="exchange-section">
+        <h4>Экспорт текущего билда</h4>
+        <textarea class="code-box" id="export-code-box" readonly></textarea>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button class="btn-sm btn-primary" id="btn-copy-code">Копировать код</button>
+          <button class="btn-sm" id="btn-copy-link">Копировать ссылку</button>
+          <button class="btn-sm" id="btn-download-json">Скачать .json</button>
+        </div>
+      </div>
+      <div class="exchange-section" style="margin-bottom:0">
+        <h4>Импорт чужого билда</h4>
+        <textarea class="code-box" id="import-code-box" placeholder="Вставь код DLB1:... или JSON сюда"></textarea>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <button class="btn-sm btn-primary" id="btn-apply-import">Загрузить из кода</button>
+          <label class="btn-sm" style="cursor:pointer;">
+            Открыть .json файл
+            <input type="file" id="import-file-input" accept=".json,.dlbuild,application/json" style="display:none">
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  // === 1. Telegram Mini App Initialization ===
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
+      if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#171b1f');
+      if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#14171a');
+    } catch (_) {}
+  }
+
+  const CACHE_KEY = 'deadlock_build_lab_v13';
+  const STORAGE_KEY = 'deadlock_user_builds_v13';
+  const INVEST_TARGET = 4800;
+  const TIER_COSTS = { 1: 800, 2: 1600, 3: 3200, 4: 6400 };
+  const ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
+  const API_TIMEOUT_MS = 6000;
+  const EVENT_BAN_RE = /christmas|holiday|winter|snow|icicle|coal|stocking|hand.?warmer|festive|santa|elf|gift|present|candy|ginger|halloween|pumpkin|spooky|brawl|event|test|dev_|debug|placeholder|unused|temp_|dummy/i;
+
+  const FALLBACK_HEROES = [
+    'Haze', 'Abrams', 'Seven', 'Infernus', 'Vindicta', 'McGinnis',
+    'Kelvin', 'Lady Geist', 'Warden', 'Bebop', 'Pocket', 'Lash',
+    'Viscous', 'Ivy', 'Yamato', 'Grey Talon', 'Paradox', 'Shiv',
+    'Wraith', 'Dynamo', 'Mirage', 'Holliday', 'Calico', 'Vyper'
+  ].map((name, i) => ({
+    id: i + 1,
+    key: name.toLowerCase().replace(/[^a-z0-9]/g, ''),
+    name,
+    image: null,
+    abilities: name === 'Haze' ? [
+      { key: '1', name: 'Sleep Dagger', desc: 'Бросает кинжал, усыпляющий цель и наносящий спирит-урон.' },
+      { key: '2', name: 'Smoke Bomb', desc: 'Даёт невидимость и бонус к скорости передвижения.' },
+      { key: '3', name: 'Fixation', desc: 'Попадания накладывают стаки, увеличивающие урон от пуль.' },
+      { key: '4', name: 'Bullet Dance', desc: 'Шквал выстрелов по всем врагам вокруг с бонусной скорострельностью.' }
+    ] : [
+      { key: '1', name: 'Способность 1', desc: 'Подгружается автоматически при связи с Deadlock API.' },
+      { key: '2', name: 'Способность 2', desc: 'Подгружается автоматически при связи с Deadlock API.' },
+      { key: '3', name: 'Способность 3', desc: 'Подгружается автоматически при связи с Deadlock API.' },
+      { key: '4', name: 'Ультимейт', desc: 'Подгружается автоматически при связи с Deadlock API.' }
+    ]
+  }));
+
+  const FALLBACK_ITEMS = [
+    // WEAPON
+    { id: 'basic_magazine', name: 'Extended Magazine', slot: 'weapon', tier: 1, cost: 800, active: false, stats: ['+30% Max Ammo', '+8% Weapon Damage'], desc: '', components: [] },
+    { id: 'close_quarters', name: 'Close Quarters', slot: 'weapon', tier: 1, cost: 800, active: false, stats: ['+25% Close Range Damage'], desc: 'Повышает урон от оружия на ближней дистанции.', components: [] },
+    { id: 'headshot_booster', name: 'Headshot Booster', slot: 'weapon', tier: 1, cost: 800, active: false, stats: ['+45 Headshot Bonus', '+4% Fire Rate'], desc: 'Периодический бонусный урон при попадании в голову.', components: [] },
+    { id: 'high_velocity_rounds', name: 'High-Velocity Rounds', slot: 'weapon', tier: 1, cost: 800, active: false, stats: ['+25% Bullet Velocity', '+12% Weapon Damage'], desc: 'Ускоряет полёт пуль и облегчает добивание душ.', components: [] },
+    { id: 'monster_rounds', name: 'Monster Rounds', slot: 'weapon', tier: 1, cost: 800, active: false, stats: ['+35% Damage vs NPCs'], desc: 'Ускоряет фарм линии и зачистку нейтралов.', components: [] },
+    { id: 'rapid_rounds', name: 'Rapid Rounds', slot: 'weapon', tier: 1, cost: 800, active: false, stats: ['+10% Fire Rate'], desc: 'Увеличивает темп стрельбы.', components: [] },
+    { id: 'active_reload', name: 'Active Reload', slot: 'weapon', tier: 2, cost: 1600, active: false, stats: ['+10% Weapon Damage', '+18% Fire Rate (Proc)'], desc: 'Своевременная перезарядка даёт бонус к темпу стрельбы и вампиризму.', components: [] },
+    { id: 'fleetfoot', name: 'Fleetfoot', slot: 'weapon', tier: 2, cost: 1600, active: true, stats: ['+75 Bonus Health', 'Active: Speed Boost'], desc: 'Убирает штраф скорости при стрельбе и даёт рывок скорости.', components: [] },
+    { id: 'kinetic_dash', name: 'Kinetic Dash', slot: 'weapon', tier: 2, cost: 1600, active: false, stats: ['+100 Bonus Health', '+25% Fire Rate after Dash-Jump'], desc: 'Дэш-прыжок тратит меньше стамины и ускоряет стрельбу.', components: [] },
+    { id: 'opening_rounds', name: 'Opening Rounds', slot: 'weapon', tier: 2, cost: 1600, active: false, stats: ['+35% Weapon Damage (>50% HP)', '+25% Bullet Velocity'], desc: 'Апгрейд High-Velocity Rounds с мощным уроном по целям выше 50% HP.', components: ['high_velocity_rounds'] },
+    { id: 'swift_striker', name: 'Swift Striker', slot: 'weapon', tier: 2, cost: 1600, active: false, stats: ['+20% Fire Rate', '+10% Ammo'], desc: 'Заметно ускоряет скорострельность.', components: ['rapid_rounds'] },
+    { id: 'burst_fire', name: 'Burst Fire', slot: 'weapon', tier: 3, cost: 3200, active: false, stats: ['+12% Fire Rate', '+30% Fire Rate Proc'], desc: 'Короткий всплеск скорострельности и скорости передвижения.', components: ['swift_striker'] },
+    { id: 'point_blank', name: 'Point Blank', slot: 'weapon', tier: 3, cost: 3200, active: false, stats: ['+45% Close Damage', 'Bullet Slow'], desc: 'Улучшение Close Quarters с замедлением цели вблизи.', components: ['close_quarters'] },
+    { id: 'titanic_magazine', name: 'Titanic Magazine', slot: 'weapon', tier: 3, cost: 3200, active: false, stats: ['+90% Max Ammo', '+18% Weapon Damage'], desc: 'Огромный магазин, улучшение Extended Magazine.', components: ['basic_magazine'] },
+    { id: 'tesla_bullets', name: 'Tesla Bullets', slot: 'weapon', tier: 3, cost: 3200, active: false, stats: ['+14% Fire Rate', 'Chain Lightning'], desc: 'Пули имеют шанс выпустить цепную молнию.', components: [] },
+    { id: 'crippling_headshot', name: 'Crippling Headshot', slot: 'weapon', tier: 4, cost: 6400, active: false, stats: ['+20% Weapon Damage', '-24% Bullet & Spirit Resist'], desc: 'Попадания в голову режут броню и сопротивление цели.', components: ['headshot_booster'] },
+    { id: 'glass_cannon', name: 'Glass Cannon', slot: 'weapon', tier: 4, cost: 6400, active: false, stats: ['+70% Weapon Damage', '-15% Max Health'], desc: 'Огромный урон и стаки за убийства ценой запаса здоровья.', components: [] },
+    { id: 'ricochet', name: 'Ricochet', slot: 'weapon', tier: 4, cost: 6400, active: false, stats: ['+35% Ammo', '60% Ricochet Damage'], desc: 'Пули отскакивают в ближайших врагов.', components: [] },
+    { id: 'lucky_shot', name: 'Lucky Shot', slot: 'weapon', tier: 4, cost: 6400, active: false, stats: ['+30% Ammo', '35% Crit Chance'], desc: 'Шанс нанести критический урон и замедлить цель.', components: [] },
+
+    // VITALITY
+    { id: 'extra_health', name: 'Extra Health', slot: 'vitality', tier: 1, cost: 800, active: false, stats: ['+160 Bonus Health', '+5% Weapon Damage'], desc: 'Базовый запас здоровья для уверенной линии.', components: [] },
+    { id: 'extra_stamina', name: 'Extra Stamina', slot: 'vitality', tier: 1, cost: 800, active: false, stats: ['+1 Stamina', '+10% Stamina Recovery'], desc: 'Дополнительный заряд стамины для мобильности.', components: [] },
+    { id: 'healing_rite', name: 'Healing Rite', slot: 'vitality', tier: 1, cost: 800, active: true, stats: ['+45 Bonus Health', 'Active: 370 Heal'], desc: 'Восстанавливает здоровье и ускоряет бег вне боя.', components: [] },
+    { id: 'sprint_boots', name: 'Sprint Boots', slot: 'vitality', tier: 1, cost: 800, active: false, stats: ['+2m/s Sprint Speed', '+2 Health Regen'], desc: 'Ускоряет перемещение по карте и даёт реген.', components: [] },
+    { id: 'bullet_lifesteal', name: 'Bullet Lifesteal', slot: 'vitality', tier: 2, cost: 1600, active: false, stats: ['+24% Bullet Lifesteal', '+75 Bonus Health'], desc: 'Лечит от нанесённого урона пулями.', components: [] },
+    { id: 'enduring_speed', name: 'Enduring Speed', slot: 'vitality', tier: 2, cost: 1600, active: false, stats: ['+1.4m/s Move Speed', '+35% Slow Resist'], desc: 'Постоянный бонус к скорости и защита от замедлений.', components: ['sprint_boots'] },
+    { id: 'battle_vest', name: 'Battle Vest', slot: 'vitality', tier: 2, cost: 1600, active: false, stats: ['+18% Bullet Resist', '+10% Fire Rate'], desc: 'Защита от пуль и темп стрельбы в перестрелке.', components: [] },
+    { id: 'return_fire', name: 'Return Fire', slot: 'vitality', tier: 2, cost: 1600, active: true, stats: ['+125 Bonus Health', 'Active: Reflect 60%'], desc: 'Отражает входящий урон обратно в атакующего.', components: [] },
+    { id: 'bullet_resilience', name: 'Bullet Resilience', slot: 'vitality', tier: 3, cost: 3200, active: false, stats: ['+30% Bullet Resist'], desc: 'Сильная защита от физического урона.', components: [] },
+    { id: 'spirit_resilience', name: 'Spirit Resilience', slot: 'vitality', tier: 3, cost: 3200, active: false, stats: ['+30% Spirit Resist'], desc: 'Сильная защита от урона способностями.', components: [] },
+    { id: 'superior_stamina', name: 'Superior Stamina', slot: 'vitality', tier: 3, cost: 3200, active: false, stats: ['+3 Stamina', '+25% Stamina Recovery'], desc: 'Максимальная мобильность в затяжных драках.', components: ['extra_stamina'] },
+    { id: 'metal_skin', name: 'Metal Skin', slot: 'vitality', tier: 3, cost: 3200, active: true, stats: ['Active: Bullet Immunity 3.5s'], desc: 'Временная неуязвимость к пулям и ближнему бою.', components: [] },
+    { id: 'leech', name: 'Leech', slot: 'vitality', tier: 4, cost: 6400, active: false, stats: ['+35% Bullet & Spirit Lifesteal', '+175 Health'], desc: 'Мощнейший отхил с любого вида урона.', components: ['bullet_lifesteal'] },
+    { id: 'unstoppable', name: 'Unstoppable', slot: 'vitality', tier: 4, cost: 6400, active: true, stats: ['+150 Health', 'Active: CC Immunity 6s'], desc: 'Иммунитет к контролю, оглушениям и замедлениям.', components: [] },
+    { id: 'inhibitor', name: 'Inhibitor', slot: 'vitality', tier: 4, cost: 6400, active: false, stats: ['+175 Health', '-35% Enemy Damage'], desc: 'Снижает исходящий урон врага при попаданиях.', components: [] },
+    { id: 'siphon_bullets', name: 'Siphon Bullets', slot: 'vitality', tier: 4, cost: 6400, active: false, stats: ['Steal Max HP on Hit'], desc: 'Временно крадёт максимальное здоровье у врагов.', components: [] },
+
+    // SPIRIT
+    { id: 'ammo_scavenger', name: 'Ammo Scavenger', slot: 'spirit', tier: 1, cost: 800, active: false, stats: ['+15% Ammo', '+Spirit per Soul'], desc: 'Восстанавливает патроны и даёт спирит при добивании душ.', components: [] },
+    { id: 'extra_charge', name: 'Extra Charge', slot: 'spirit', tier: 1, cost: 800, active: false, stats: ['+1 Ability Charge'], desc: 'Добавляет заряд к способностям с зарядами.', components: [] },
+    { id: 'extra_spirit', name: 'Extra Spirit', slot: 'spirit', tier: 1, cost: 800, active: false, stats: ['+9 Spirit Power'], desc: 'Простое и дешёвое усиление спирит-урона.', components: [] },
+    { id: 'mystic_reach', name: 'Mystic Reach', slot: 'spirit', tier: 1, cost: 800, active: false, stats: ['+18% Ability Range'], desc: 'Увеличивает радиус и дальность умений.', components: [] },
+    { id: 'bullet_resist_shredder', name: 'Bullet Resist Shredder', slot: 'spirit', tier: 2, cost: 1600, active: false, stats: ['-12% Bullet Resist on Spirit Hit'], desc: 'Спирит-урон снижает броню врага от пуль.', components: [] },
+    { id: 'quicksilver_reload', name: 'Quicksilver Reload', slot: 'spirit', tier: 2, cost: 1600, active: false, stats: ['+65 Spirit Damage', 'Instant Reload'], desc: 'Привязанная способность мгновенно перезаряжает оружие.', components: [] },
+    { id: 'slowing_hex', name: 'Slowing Hex', slot: 'spirit', tier: 2, cost: 1600, active: true, stats: ['Active: Silence Movement & Slow'], desc: 'Замедляет врага и отключает умения перемещения.', components: [] },
+    { id: 'suppressor', name: 'Suppressor', slot: 'spirit', tier: 2, cost: 1600, active: false, stats: ['-25% Enemy Fire Rate'], desc: 'Спирит-урон снижает скорострельность противника.', components: [] },
+    { id: 'superior_cooldown', name: 'Superior Cooldown', slot: 'spirit', tier: 3, cost: 3200, active: false, stats: ['+24% Cooldown Reduction'], desc: 'Значительно сокращает перезарядку способностей.', components: [] },
+    { id: 'superior_duration', name: 'Superior Duration', slot: 'spirit', tier: 3, cost: 3200, active: false, stats: ['+26% Ability Duration'], desc: 'Увеличивает длительность эффектов умений.', components: [] },
+    { id: 'knockdown', name: 'Knockdown', slot: 'spirit', tier: 3, cost: 3200, active: true, stats: ['Active: 0.9s Stun'], desc: 'Через 2 секунды сбивает цель с ног и оглушает.', components: [] },
+    { id: 'surge_of_power', name: 'Surge of Power', slot: 'spirit', tier: 3, cost: 3200, active: false, stats: ['+34 Spirit on Imbued Ability'], desc: 'Даёт мощный бафф спирита и темпа стрельбы.', components: [] },
+    { id: 'boundless_spirit', name: 'Boundless Spirit', slot: 'spirit', tier: 4, cost: 6400, active: false, stats: ['+60 Spirit Power', '+300 Health'], desc: 'Максимальный буст спирит-силы в лейте.', components: ['extra_spirit'] },
+    { id: 'curse', name: 'Curse', slot: 'spirit', tier: 4, cost: 6400, active: true, stats: ['Active: Silence, Disarm, Mute'], desc: 'Полностью выключает врага на 3.25 секунды.', components: [] },
+    { id: 'diviners_kevlar', name: "Diviner's Kevlar", slot: 'spirit', tier: 4, cost: 6400, active: false, stats: ['+700 Bullet/Spirit Shield on Ult'], desc: 'Даёт огромные щиты и спирит при нажатии ультимейта.', components: [] },
+    { id: 'refresher', name: 'Refresher', slot: 'spirit', tier: 4, cost: 6400, active: true, stats: ['Active: Reset All Cooldowns'], desc: 'Мгновенно сбрасывает кулдауны всех способностей.', components: [] }
+  ];
+
+  const state = {
+    heroes: [...FALLBACK_HEROES],
+    items: [...FALLBACK_ITEMS],
+    apiMode: 'offline',
+    apiNote: 'Встроенная база (идёт фоновая синхронизация...)',
+    currentHeroKey: 'haze',
+    activeTab: 'build',
+    searchQuery: '',
+    builds: {},
+    selectedCats: new Set(),
+    actionTarget: null,
+    investCollapsed: window.innerWidth < 700,
+    absorbedIds: new Set()
+  };
+
+  function makeEmptyBuild(heroName) {
+    return {
+      title: `${heroName} Build`,
+      categories: [
+        { id: 'c1', name: 'Laning', note: 'Стартовые предметы на линию', items: [] },
+        { id: 'c2', name: 'Mid Game', note: 'Основной кор билда', items: [] },
+        { id: 'c3', name: 'Late Game', note: 'Финальные слоты и ситуативки', items: [] }
+      ]
+    };
+  }
+
+  function makeHazeStarterBuild() {
+    return {
+      title: 'Haze — Bullet Dance Core',
+      categories: [
+        {
+          id: 'h_lane',
+          name: 'Laning',
+          note: 'Выдели вместе с Mid Game — High-Velocity Rounds автоматически вычтется при покупке Opening Rounds.',
+          items: ['basic_magazine', 'high_velocity_rounds', 'rapid_rounds', 'extra_stamina', 'ammo_scavenger']
+        },
+        {
+          id: 'h_mid',
+          name: 'Mid Game',
+          note: 'Выход в темп стрельбы, выживаемость и срез брони.',
+          items: ['opening_rounds', 'active_reload', 'swift_striker', 'bullet_lifesteal', 'bullet_resist_shredder']
+        },
+        {
+          id: 'h_late',
+          name: 'Late Game / Counters',
+          note: 'Закрытие игры и защита в ульте.',
+          items: ['ricochet', 'lucky_shot', 'unstoppable', 'leech']
+        }
+      ]
+    };
+  }
+
+  // Encoding / Decoding builds (Base64URL safe for Telegram startapp & URLs)
+  function encodeBuildPayload(heroKey, build) {
+    const json = JSON.stringify({ h: heroKey, b: build });
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return 'DLB1:' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeBuildPayload(rawStr) {
+    const s = String(rawStr || '').trim();
+    if (!s) return null;
+    if (s.startsWith('{')) {
+      const obj = JSON.parse(s);
+      if (obj.h && obj.b) return { heroKey: obj.h, build: obj.b };
+      if (obj.heroKey && obj.build) return obj;
+      return null;
+    }
+    const clean = s.startsWith('DLB1:') ? s.slice(5) : s;
+    const b64 = clean.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64 + '==='.slice((b64.length + 3) % 4);
+    const bin = atob(pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const json = new TextDecoder().decode(bytes);
+    const obj = JSON.parse(json);
+    if (obj.h && obj.b) return { heroKey: obj.h, build: obj.b };
+    if (obj.heroKey && obj.build) return obj;
+    return null;
+  }
+
+  function applyImportedBuild(parsed, sourceLabel) {
+    if (!parsed || !parsed.heroKey || !parsed.build || !Array.isArray(parsed.build.categories)) {
+      showToast('Неверный формат билда');
+      return false;
+    }
+    state.currentHeroKey = parsed.heroKey;
+    state.builds[parsed.heroKey] = parsed.build;
+    state.selectedCats.clear();
+    if (parsed.build.categories.length) state.selectedCats.add(parsed.build.categories[0].id);
+    saveBuilds();
+    renderAll();
+    showToast(sourceLabel || 'Билд загружен');
+    return true;
+  }
+
+  function loadBuilds() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) state.builds = JSON.parse(raw);
+    } catch (_) {}
+    if (!state.builds.haze) {
+      state.builds.haze = makeHazeStarterBuild();
+    }
+
+    // Check Telegram start_param
+    try {
+      const startParam = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+      if (startParam) {
+        const parsed = decodeBuildPayload(startParam);
+        if (parsed) {
+          state.currentHeroKey = parsed.heroKey;
+          state.builds[parsed.heroKey] = parsed.build;
+        }
+      }
+    } catch (_) {}
+
+    // Check URL hash #build=...
+    if (location.hash && location.hash.startsWith('#build=')) {
+      try {
+        const parsed = decodeBuildPayload(decodeURIComponent(location.hash.slice(7)));
+        if (parsed) {
+          state.currentHeroKey = parsed.heroKey;
+          state.builds[parsed.heroKey] = parsed.build;
+        }
+      } catch (_) {}
+    }
+
+    const b = getBuild();
+    if (b.categories.length) state.selectedCats.add(b.categories[0].id);
+  }
+
+  function saveBuilds() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.builds)); } catch (_) {}
+  }
+
+  function getHero() {
+    return state.heroes.find(h => h.key === state.currentHeroKey) || state.heroes[0];
+  }
+
+  function getBuild() {
+    const hero = getHero();
+    if (!state.builds[hero.key]) {
+      state.builds[hero.key] = hero.key === 'haze'
+        ? makeHazeStarterBuild()
+        : makeEmptyBuild(hero.name);
+      saveBuilds();
+    }
+    return state.builds[hero.key];
+  }
+
+  function findItem(idOrName) {
+    if (!idOrName) return null;
+    const low = String(idOrName).toLowerCase();
+    const norm = low.replace(/[^a-z0-9]/g, '');
+    return state.items.find(it =>
+      it.id === idOrName ||
+      it.id.toLowerCase() === low ||
+      it.name.toLowerCase() === low ||
+      it.name.toLowerCase().replace(/[^a-z0-9]/g, '') === norm
+    ) || null;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Clean Valve localization tokens like {s:sign}
+  function cleanToken(str, numericVal) {
+    let out = String(str || '');
+    const isNeg = String(numericVal || '').trim().startsWith('-');
+    out = out.replace(/\{s:sign\}/gi, isNeg ? '' : '+');
+    out = out.replace(/\{[a-z]:[^}]+\}/gi, '');
+    out = out.replace(/<[^>]+>/g, '');
+    out = out.replace(/\+\-/g, '-').replace(/\+\+/g, '+');
+    return out.replace(/\s+/g, ' ').trim();
+  }
+
+  async function fetchWithTimeout(url) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), API_TIMEOUT_MS);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function normalizeSlot(raw) {
+    const s = String(raw || '').toLowerCase();
+    if (s.includes('weapon') || s.includes('orange')) return 'weapon';
+    if (s.includes('vitality') || s.includes('armor') || s.includes('green')) return 'vitality';
+    if (s.includes('spirit') || s.includes('tech') || s.includes('purple')) return 'spirit';
+    return null;
+  }
+
+  function isValidShopItem(raw) {
+    if (!raw || typeof raw !== 'object') return false;
+    if (raw.disabled === true || raw.shopable === false || raw.in_development === true) return false;
+    const slot = normalizeSlot(raw.item_slot_type || raw.slot_type);
+    if (!slot) return false;
+    const name = String(raw.name || '').trim();
+    const cname = String(raw.class_name || '').trim();
+    if (!name || name.startsWith('upgrade_') || name.includes('_')) return false;
+    if (EVENT_BAN_RE.test(name) || EVENT_BAN_RE.test(cname)) return false;
+    if (Array.isArray(raw.shop_filters) && EVENT_BAN_RE.test(raw.shop_filters.join(' '))) return false;
+    const tier = Number(raw.item_tier || 0);
+    if (![1, 2, 3, 4].includes(tier)) return false;
+    return true;
+  }
+
+  function extractStats(raw) {
+    const stats = [];
+    if (raw.properties && typeof raw.properties === 'object') {
+      for (const prop of Object.values(raw.properties)) {
+        if (!prop || prop.value === undefined || prop.value === null || prop.value === '' || prop.value === '0') continue;
+        if (!prop.label) continue;
+        const valStr = String(prop.value).trim();
+        const rawLine = `${prop.prefix || ''}${valStr}${prop.postfix || ''} ${prop.label}`;
+        const cleaned = cleanToken(rawLine, valStr);
+        if (cleaned) stats.push(cleaned);
+        if (stats.length >= 6) break;
+      }
+    }
+    return stats;
+  }
+
+  function extractDesc(raw) {
+    let text = '';
+    if (typeof raw.description === 'string') text = raw.description;
+    else if (raw.description && typeof raw.description === 'object') {
+      text = [raw.description.desc, raw.description.passive, raw.description.active].filter(Boolean).join(' ');
+    }
+    return cleanToken(text, '');
+  }
+
+  async function syncDeadlockAPI(force = false) {
+    const dot = document.getElementById('api-dot');
+    const stText = document.getElementById('api-status-text');
+    dot.className = 'api-dot loading';
+    stText.textContent = 'API...';
+
+    const endpoints = [
+      {
+        label: 'assets v2',
+        h: 'https://assets.deadlock-api.com/v2/heroes?only_active=true',
+        i: 'https://assets.deadlock-api.com/v2/items?only_active=true'
+      },
+      {
+        label: 'api v1',
+        h: 'https://api.deadlock-api.com/v1/assets/heroes?only_active=true',
+        i: 'https://api.deadlock-api.com/v1/assets/items?only_active=true'
+      }
+    ];
+
+    try {
+      let rawHeroes = null, rawItems = null, usedLabel = 'cache';
+
+      if (!force) {
+        try {
+          const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+          if (cached && Array.isArray(cached.heroes) && Array.isArray(cached.items)) {
+            rawHeroes = cached.heroes;
+            rawItems = cached.items;
+          }
+        } catch (_) {}
+      }
+
+      if (!rawHeroes || !rawItems) {
+        let lastErr = null;
+        for (const ep of endpoints) {
+          try {
+            const [hRes, iRes] = await Promise.all([
+              fetchWithTimeout(ep.h),
+              fetchWithTimeout(ep.i)
+            ]);
+            if (Array.isArray(hRes) && Array.isArray(iRes) && hRes.length && iRes.length) {
+              rawHeroes = hRes;
+              rawItems = iRes;
+              usedLabel = ep.label;
+              try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ heroes: rawHeroes, items: rawItems })); } catch (_) {}
+              break;
+            }
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        if (!rawHeroes || !rawItems) throw (lastErr || new Error('API недоступен'));
+      }
+
+      const abilityMap = new Map();
+      for (const it of rawItems) {
+        try {
+          if (it && it.type === 'ability' && it.class_name) {
+            abilityMap.set(it.class_name, {
+              name: it.name || it.class_name,
+              image: it.image_webp || it.image || null,
+              desc: extractDesc(it)
+            });
+          }
+        } catch (_) {}
+      }
+
+      const parsedHeroes = [];
+      for (const h of rawHeroes) {
+        try {
+          if (!h || !h.name || h.player_selectable === false || h.disabled === true || EVENT_BAN_RE.test(h.name)) continue;
+          const key = h.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+          const img = (h.images && (h.images.icon_hero_card_webp || h.images.icon_hero_card || h.images.icon_image_small_webp || h.images.icon_image_small)) || null;
+          const abList = [];
+          if (h.items && typeof h.items === 'object') {
+            ['signature1', 'signature2', 'signature3', 'signature4'].forEach((slotKey, idx) => {
+              const cname = h.items[slotKey];
+              if (cname && abilityMap.has(cname)) abList.push({ key: String(idx + 1), ...abilityMap.get(cname) });
+            });
+          }
+          parsedHeroes.push({ id: h.id, key, name: h.name, image: img, abilities: abList });
+        } catch (_) {}
+      }
+      parsedHeroes.sort((a, b) => a.name.localeCompare(b.name));
+
+      const seenNames = new Set();
+      const parsedItems = [];
+      for (const raw of rawItems) {
+        try {
+          if (!isValidShopItem(raw)) continue;
+          const normName = raw.name.trim().toLowerCase();
+          if (seenNames.has(normName)) continue;
+          seenNames.add(normName);
+
+          const tier = Number(raw.item_tier);
+          const slot = normalizeSlot(raw.item_slot_type || raw.slot_type);
+          parsedItems.push({
+            id: raw.class_name || normName.replace(/[^a-z0-9]/g, '_'),
+            name: raw.name.trim(),
+            slot,
+            tier,
+            cost: TIER_COSTS[tier] || Number(raw.cost) || 800,
+            active: Boolean(raw.is_active_item || (raw.activation && raw.activation !== 'passive')),
+            image: raw.shop_image_webp || raw.shop_image || raw.image_webp || raw.image || null,
+            stats: extractStats(raw),
+            desc: extractDesc(raw),
+            components: Array.isArray(raw.component_items) ? raw.component_items : []
+          });
+        } catch (_) {}
+      }
+
+      if (parsedHeroes.length && parsedItems.length) {
+        state.heroes = parsedHeroes;
+        state.items = parsedItems.sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
+        state.apiMode = 'live';
+        state.apiNote = `Подключено (${usedLabel}): ${state.items.length} предм., ${state.heroes.length} героев`;
+        dot.className = 'api-dot live';
+        stText.textContent = `LIVE · ${state.items.length}`;
+      } else {
+        throw new Error('Пустой ответ API');
+      }
+    } catch (err) {
+      state.apiMode = 'offline';
+      state.apiNote = `Оффлайн-база (${err && err.message ? err.message : 'нет сети'})`;
+      dot.className = 'api-dot offline';
+      stText.textContent = `OFFLINE · ${state.items.length}`;
+    } finally {
+      renderAll();
+    }
+  }
+
+  // Recursive component absorption calculation
+  function computeInvestments() {
+    const build = getBuild();
+    const validIds = new Set(build.categories.map(c => c.id));
+    for (const id of [...state.selectedCats]) {
+      if (!validIds.has(id)) state.selectedCats.delete(id);
+    }
+
+    const uniqueMap = new Map();
+    for (const cat of build.categories) {
+      if (!state.selectedCats.has(cat.id)) continue;
+      for (const rawId of cat.items) {
+        const it = findItem(rawId);
+        if (it && !uniqueMap.has(it.id)) uniqueMap.set(it.id, it);
+      }
+    }
+
+    // Recursively mark all components of every selected item as absorbed
+    const absorbedIds = new Set();
+    function markComponents(item, visited) {
+      if (!item || !Array.isArray(item.components)) return;
+      for (const compRef of item.components) {
+        const comp = findItem(compRef);
+        if (!comp || visited.has(comp.id)) continue;
+        visited.add(comp.id);
+        if (uniqueMap.has(comp.id)) absorbedIds.add(comp.id);
+        markComponents(comp, visited);
+      }
+    }
+    for (const it of uniqueMap.values()) {
+      markComponents(it, new Set([it.id]));
+    }
+
+    const sums = { weapon: 0, vitality: 0, spirit: 0 };
+    const absorbedItems = [];
+    let absorbedSouls = 0;
+
+    for (const it of uniqueMap.values()) {
+      if (absorbedIds.has(it.id)) {
+        absorbedItems.push(it);
+        absorbedSouls += (it.cost || 0);
+      } else if (sums[it.slot] !== undefined) {
+        sums[it.slot] += (it.cost || 0);
+      }
+    }
+
+    state.absorbedIds = absorbedIds;
+    return { sums, absorbedItems, absorbedSouls };
+  }
+
+  function updateInvestments() {
+    const { sums, absorbedItems, absorbedSouls } = computeInvestments();
+
+    document.getElementById('inv-selected-label').textContent = `Выбрано категорий: ${state.selectedCats.size}`;
+    document.getElementById('mini-w').textContent = fmt(sums.weapon);
+    document.getElementById('mini-v').textContent = fmt(sums.vitality);
+    document.getElementById('mini-s').textContent = fmt(sums.spirit);
+    document.getElementById('inv-total-souls').textContent = `${fmt(sums.weapon + sums.vitality + sums.spirit)} душ`;
+
+    [['w', 'weapon'], ['v', 'vitality'], ['s', 'spirit']].forEach(([short, key]) => {
+      const val = sums[key];
+      const pct = Math.min(100, Math.round((val / INVEST_TARGET) * 100));
+      document.getElementById(`inv-${short}-val`).textContent = `${fmt(val)} / ${fmt(INVEST_TARGET)}`;
+      document.getElementById(`inv-${short}-bar`).style.width = `${pct}%`;
+      const statEl = document.getElementById(`inv-${short}-stat`);
+      if (val >= INVEST_TARGET) {
+        statEl.className = 'inv-status done';
+        const extra = val - INVEST_TARGET;
+        statEl.textContent = extra > 0 ? `✓ Закрыто (+${fmt(extra)} сверх)` : `✓ Закрыто ровно на 4,800`;
+      } else {
+        statEl.className = 'inv-status';
+        statEl.textContent = `Осталось ${fmt(INVEST_TARGET - val)} до 4,800`;
+      }
+    });
+
+    const absWrap = document.getElementById('inv-absorbed-wrap');
+    if (absorbedItems.length) {
+      absWrap.style.display = 'block';
+      absWrap.innerHTML = `<b>↑ Поглощено апгрейдами: ${absorbedItems.length} (−${fmt(absorbedSouls)})</b><br>${absorbedItems.map(x => escapeHtml(x.name)).join(', ')}`;
+    } else {
+      absWrap.style.display = 'none';
+    }
+
+    const wEl = document.getElementById('invest-widget');
+    wEl.classList.toggle('collapsed', state.investCollapsed);
+    document.getElementById('inv-chevron').textContent = state.investCollapsed ? '▲' : '▼';
+  }
+
+  function getOwnedItemIds() {
+    const set = new Set();
+    for (const cat of getBuild().categories) {
+      for (const id of cat.items) {
+        const found = findItem(id);
+        if (found) set.add(found.id);
+      }
+    }
+    return set;
+  }
+
+  function renderItemCard(item, opts = {}) {
+    const owned = opts.showOwned && opts.ownedSet && opts.ownedSet.has(item.id);
+    const absorbed = opts.inSelectedCat && state.absorbedIds.has(item.id);
+    const isSelected = state.actionTarget && state.actionTarget.itemId === item.id && (state.actionTarget.fromCatId || null) === (opts.fromCatId || null);
+    const mono = item.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+
+    return `
+      <div class="item-card slot-${item.slot} ${isSelected ? 'active-select' : ''} ${absorbed ? 'absorbed' : ''}"
+           data-item-id="${escapeHtml(item.id)}"
+           data-from-cat="${escapeHtml(opts.fromCatId || '')}"
+           title="${absorbed ? 'Поглощён более высоким апгрейдом в выбранных категориях' : escapeHtml(item.name)}">
+        <div class="item-art">
+          ${item.image
+            ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+               <span class="item-mono" style="display:none">${escapeHtml(mono)}</span>`
+            : `<span class="item-mono">${escapeHtml(mono)}</span>`}
+          ${absorbed ? `<span class="card-absorbed-tag">↑</span>` : (owned ? `<span class="card-owned-tag">✓</span>` : '')}
+          <span class="card-tier-tag">${ROMAN[item.tier] || 'I'}</span>
+          ${item.active ? `<span class="card-active-pill">ACTIVE</span>` : ''}
+        </div>
+        <div class="item-label">${escapeHtml(item.name)}</div>
+      </div>
+    `;
+  }
+
+  function renderTopHero() {
+    const hero = getHero();
+    document.getElementById('top-hero-name').textContent = hero.name;
+    const avatarWrap = document.getElementById('top-hero-avatar');
+    if (hero.image) {
+      avatarWrap.outerHTML = `<img id="top-hero-avatar" src="${escapeHtml(hero.image)}" alt="${escapeHtml(hero.name)}" onerror="this.outerHTML='<span class=mini-mono id=top-hero-avatar>${escapeHtml(hero.name[0])}</span>'">`;
+    } else {
+      avatarWrap.outerHTML = `<span class="mini-mono" id="top-hero-avatar">${escapeHtml(hero.name[0])}</span>`;
+    }
+  }
+
+  function renderBuildTab() {
+    const build = getBuild();
+    const catsHtml = build.categories.map(cat => {
+      const isSel = state.selectedCats.has(cat.id);
+      const resolved = cat.items.map(findItem).filter(Boolean);
+      const catCost = resolved.reduce((s, it) => s + (it.cost || 0), 0);
+      return `
+        <div class="category-box ${isSel ? 'selected' : ''}" data-cat-select="${escapeHtml(cat.id)}">
+          <div class="cat-head">
+            <div class="cat-title-row">
+              <div class="cat-check">${isSel ? '✓' : ''}</div>
+              <div class="cat-name">${escapeHtml(cat.name)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="cat-souls">${fmt(catCost)}</span>
+              <div class="cat-head-btns">
+                <button class="icon-btn" data-cat-rename="${escapeHtml(cat.id)}" title="Переименовать">✎</button>
+                <button class="icon-btn" data-cat-del="${escapeHtml(cat.id)}" title="Удалить">✕</button>
+              </div>
+            </div>
+          </div>
+          <div class="cat-note-wrap">
+            <textarea class="cat-note" data-cat-note="${escapeHtml(cat.id)}" placeholder="Заметка к категории...">${escapeHtml(cat.note || '')}</textarea>
+          </div>
+          <div class="cat-items">
+            ${resolved.length
+              ? resolved.map(it => renderItemCard(it, { fromCatId: cat.id, inSelectedCat: isSel })).join('')
+              : `<div class="cat-empty">Пусто — добавь предметы из магазина</div>`}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="build-header">
+        <div class="build-title-wrap">
+          <span>★</span>
+          <input class="build-title-input" id="build-title-input" value="${escapeHtml(build.title)}" aria-label="Название билда">
+        </div>
+        <div class="build-actions">
+          <button class="build-btn" id="btn-add-cat">+ Категория</button>
+          <button class="build-btn" id="btn-exchange">Обмен</button>
+          <button class="build-btn" id="btn-clear-build">Очистить</button>
+        </div>
+      </div>
+      <div class="board-body">
+        <div class="hint-bar">
+          <span>Выделяй категории (можно несколько) — трекер <b>4,800</b> автоматически вычтет поглощённые апгрейды.</span>
+          <button class="btn-sm" id="btn-select-all-cats">Выбрать все</button>
+        </div>
+        <div class="categories-grid">${catsHtml}</div>
+      </div>
+    `;
+  }
+
+  function renderShopSlotTab(slot) {
+    const titles = {
+      weapon: 'WEAPON — ОРУЖИЕ (ORANGE)',
+      vitality: 'VITALITY — ЖИВУЧЕСТЬ (GREEN)',
+      spirit: 'SPIRIT — СПИРИТ (PURPLE)'
+    };
+    const slotItems = state.items.filter(it => it.slot === slot);
+    const ownedSet = getOwnedItemIds();
+
+    const tiersHtml = [1, 2, 3, 4].map(tier => {
+      const list = slotItems.filter(it => it.tier === tier);
+      return `
+        <div class="tier-section">
+          <div class="tier-header">
+            <span class="tier-badge ${slot}">${ROMAN[tier]}</span>
+            <span class="tier-cost">${fmt(TIER_COSTS[tier])} душ</span>
+            <span class="tier-count">${list.length} предм.</span>
+          </div>
+          <div class="items-grid">
+            ${list.length
+              ? list.map(it => renderItemCard(it, { showOwned: true, ownedSet })).join('')
+              : `<div style="font-size:12px;color:var(--text-muted)">Нет предметов в этом тире</div>`}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="shop-banner ${slot}">
+        <span>${titles[slot]}</span>
+        <span style="font-size:12px;opacity:.85">${slotItems.length} предм.</span>
+      </div>
+      <div class="board-body">${tiersHtml}</div>
+    `;
+  }
+
+  function renderSearchTab() {
+    const q = state.searchQuery.trim().toLowerCase();
+    const ownedSet = getOwnedItemIds();
+    const matched = state.items.filter(it =>
+      !q || it.name.toLowerCase().includes(q) || (it.desc && it.desc.toLowerCase().includes(q)) || it.slot.includes(q)
+    );
+    return `
+      <div class="shop-banner search">
+        <span>ПОИСК ПО ВСЕМУ МАГАЗИНУ</span>
+        <span style="font-size:12px;opacity:.8">${matched.length} предм.</span>
+      </div>
+      <div class="board-body">
+        <input type="text" class="search-input" id="global-item-search" value="${escapeHtml(state.searchQuery)}" placeholder="Название предмета или эффект...">
+        <div class="items-grid">
+          ${matched.map(it => renderItemCard(it, { showOwned: true, ownedSet })).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAbilitiesTab() {
+    const hero = getHero();
+    const list = hero.abilities && hero.abilities.length ? hero.abilities : [
+      { key: '1', name: 'Нет данных', desc: 'Обновите Deadlock API, чтобы загрузить способности этого героя.' }
+    ];
+    return `
+      <div class="shop-banner abilities">
+        <span>СПОСОБНОСТИ: ${escapeHtml(hero.name.toUpperCase())}</span>
+      </div>
+      <div class="board-body">
+        <div class="abilities-grid">
+          ${list.map(ab => `
+            <div class="ability-card">
+              <div class="ability-top">
+                <div class="ability-icon">
+                  ${ab.image ? `<img src="${escapeHtml(ab.image)}" alt="">` : escapeHtml(ab.key)}
+                </div>
+                <div>
+                  <div class="ability-key">СПОСОБНОСТЬ ${escapeHtml(ab.key)}</div>
+                  <div class="ability-name">${escapeHtml(ab.name)}</div>
+                </div>
+              </div>
+              <div class="ability-desc">${escapeHtml(ab.desc || '—')}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderActionBar() {
+    const bar = document.getElementById('action-bar');
+    if (!state.actionTarget) { bar.classList.remove('show'); return; }
+    const item = findItem(state.actionTarget.itemId);
+    if (!item) { bar.classList.remove('show'); return; }
+
+    document.getElementById('ab-name').textContent = item.name;
+    document.getElementById('ab-meta').textContent = `Tier ${ROMAN[item.tier]} · ${fmt(item.cost)} душ`;
+
+    const btns = document.getElementById('ab-btns');
+    if (state.actionTarget.fromCatId) {
+      btns.innerHTML = `
+        <button class="btn-sm" id="ab-info">Инфо</button>
+        <button class="btn-sm btn-primary" id="ab-add">+ Кат.</button>
+        <button class="btn-sm btn-danger" id="ab-remove">Убрать</button>
+        <button class="btn-sm" id="ab-close">✕</button>
+      `;
+    } else {
+      btns.innerHTML = `
+        <button class="btn-sm" id="ab-info">Инфо</button>
+        <button class="btn-sm btn-primary" id="ab-add">Добавить</button>
+        <button class="btn-sm" id="ab-close">✕</button>
+      `;
+    }
+    bar.classList.add('show');
+
+    document.getElementById('ab-info').onclick = () => openInfoModal(item);
+    document.getElementById('ab-add').onclick = () => openCatPickerModal(item);
+    document.getElementById('ab-close').onclick = () => {
+      state.actionTarget = null;
+      renderActionBar();
+      renderBoard();
+    };
+    const remBtn = document.getElementById('ab-remove');
+    if (remBtn) {
+      remBtn.onclick = () => {
+        const cat = getBuild().categories.find(c => c.id === state.actionTarget.fromCatId);
+        if (cat) {
+          const idx = cat.items.findIndex(x => { const f = findItem(x); return f && f.id === item.id; });
+          if (idx !== -1) cat.items.splice(idx, 1);
+          saveBuilds();
+          showToast(`Убрано: ${item.name}`);
+        }
+        state.actionTarget = null;
+        renderAll();
+      };
+    }
+  }
+
+  function openInfoModal(item) {
+    document.getElementById('info-title').textContent = item.name;
+    document.getElementById('info-sub').textContent = `Tier ${ROMAN[item.tier]} · ${fmt(item.cost)} душ · ${item.slot.toUpperCase()}${item.active ? ' · ACTIVE' : ''}`;
+    const mono = item.name.slice(0, 2).toUpperCase();
+    const comps = (item.components || []).map(findItem).filter(Boolean);
+    const upgradesInto = state.items.filter(other => Array.isArray(other.components) && other.components.some(c => {
+      const f = findItem(c);
+      return f && f.id === item.id;
+    }));
+    const hasDesc = Boolean(item.desc && item.desc.trim().length > 0);
+
+    document.getElementById('info-body').innerHTML = `
+      <div class="info-header-row">
+        <div class="info-icon-box">
+          ${item.image ? `<img src="${escapeHtml(item.image)}" alt="">` : `<span class="item-mono">${escapeHtml(mono)}</span>`}
+        </div>
+        <div>
+          ${(item.stats && item.stats.length)
+            ? item.stats.map(s => `<span class="stat-chip">${escapeHtml(s)}</span>`).join('')
+            : `<span class="stat-chip">${fmt(item.cost)} душ</span>`}
+        </div>
+      </div>
+      ${hasDesc ? `<div class="info-desc">${escapeHtml(item.desc)}</div>` : ''}
+      ${comps.length ? `<div style="margin-top:8px;font-size:12px;"><b>Собирается из:</b> ${comps.map(c => `<span class="craft-link" data-jump-item="${escapeHtml(c.id)}">${escapeHtml(c.name)}</span>`).join('')}</div>` : ''}
+      ${upgradesInto.length ? `<div style="margin-top:6px;font-size:12px;"><b>Улучшается в:</b> ${upgradesInto.map(u => `<span class="craft-link" data-jump-item="${escapeHtml(u.id)}">${escapeHtml(u.name)}</span>`).join('')}</div>` : ''}
+      <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn-sm btn-primary" id="info-add-btn">+ Добавить в билд</button>
+      </div>
+    `;
+    document.getElementById('info-body').querySelectorAll('[data-jump-item]').forEach(el => {
+      el.onclick = () => {
+        const target = findItem(el.dataset.jumpItem);
+        if (target) openInfoModal(target);
+      };
+    });
+    document.getElementById('info-add-btn').onclick = () => {
+      closeModal('info-modal');
+      openCatPickerModal(item);
+    };
+    openModal('info-modal');
+  }
+
+  function openCatPickerModal(item) {
+    const build = getBuild();
+    document.getElementById('cat-modal-item-name').textContent = `${item.name} (${fmt(item.cost)} душ)`;
+    const listEl = document.getElementById('cat-pick-list');
+    listEl.innerHTML = build.categories.map(cat => {
+      const has = cat.items.some(x => { const f = findItem(x); return f && f.id === item.id; });
+      return `
+        <button class="cat-pick-btn" data-pick-cat="${escapeHtml(cat.id)}">
+          <span>${escapeHtml(cat.name)}</span>
+          <span style="font-size:11px;color:${has ? '#4ade80' : 'var(--text-muted)'}">${has ? '✓ Уже здесь' : `${cat.items.length} предм.`}</span>
+        </button>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-pick-cat]').forEach(btn => {
+      btn.onclick = () => {
+        const cat = build.categories.find(c => c.id === btn.dataset.pickCat);
+        if (cat) {
+          if (!cat.items.includes(item.id)) cat.items.push(item.id);
+          state.selectedCats.add(cat.id);
+          saveBuilds();
+          showToast(`${item.name} → ${cat.name}`);
+        }
+        closeModal('cat-modal');
+        renderAll();
+      };
+    });
+
+    document.getElementById('btn-create-add-cat').onclick = () => {
+      const inp = document.getElementById('new-cat-inline');
+      const name = inp.value.trim();
+      if (!name) return;
+      const newCat = { id: 'c_' + Date.now(), name, note: '', items: [item.id] };
+      build.categories.push(newCat);
+      state.selectedCats.add(newCat.id);
+      inp.value = '';
+      saveBuilds();
+      showToast(`Создана «${name}» + ${item.name}`);
+      closeModal('cat-modal');
+      renderAll();
+    };
+
+    openModal('cat-modal');
+  }
+
+  // Custom modal dialog (replaces prompt/confirm)
+  function openDialog({ title, msg, defaultValue, isInput, confirmText, onConfirm }) {
+    document.getElementById('dialog-title').textContent = title;
+    document.getElementById('dialog-msg').textContent = msg || '';
+    const inp = document.getElementById('dialog-input');
+    inp.style.display = isInput ? 'block' : 'none';
+    inp.value = defaultValue || '';
+    const btn = document.getElementById('dialog-confirm-btn');
+    btn.textContent = confirmText || 'OK';
+    btn.onclick = () => {
+      const val = inp.value.trim();
+      closeModal('dialog-modal');
+      onConfirm(val);
+    };
+    openModal('dialog-modal');
+    if (isInput) setTimeout(() => inp.focus(), 50);
+  }
+
+  function openExchangeModal() {
+    const code = encodeBuildPayload(state.currentHeroKey, getBuild());
+    document.getElementById('export-code-box').value = code;
+    document.getElementById('import-code-box').value = '';
+
+    document.getElementById('btn-copy-code').onclick = () => {
+      navigator.clipboard && navigator.clipboard.writeText(code);
+      showToast('Код билда скопирован');
+    };
+    document.getElementById('btn-copy-link').onclick = () => {
+      const url = `${location.origin}${location.pathname}#build=${encodeURIComponent(code)}`;
+      navigator.clipboard && navigator.clipboard.writeText(url);
+      showToast('Ссылка на билд скопирована');
+    };
+    document.getElementById('btn-download-json').onclick = () => {
+      const data = JSON.stringify({ heroKey: state.currentHeroKey, build: getBuild() }, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${state.currentHeroKey}-build.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Файл сохранён');
+    };
+    document.getElementById('btn-apply-import').onclick = () => {
+      try {
+        const parsed = decodeBuildPayload(document.getElementById('import-code-box').value);
+        if (applyImportedBuild(parsed, 'Билд импортирован')) closeModal('exchange-modal');
+      } catch (_) {
+        showToast('Ошибка чтения кода билда');
+      }
+    };
+    document.getElementById('import-file-input').onchange = (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = decodeBuildPayload(reader.result);
+          if (applyImportedBuild(parsed, 'Билд загружен из файла')) closeModal('exchange-modal');
+        } catch (_) {
+          showToast('Не удалось прочитать файл');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    openModal('exchange-modal');
+  }
+
+  function renderHeroModal(filter = '') {
+    const q = filter.trim().toLowerCase();
+    const list = state.heroes.filter(h => !q || h.name.toLowerCase().includes(q));
+    const grid = document.getElementById('hero-grid');
+    grid.innerHTML = list.map(h => {
+      const b = state.builds[h.key];
+      const hasItems = b && b.categories.some(c => c.items.length > 0);
+      const mono = h.name.slice(0, 2).toUpperCase();
+      return `
+        <div class="hero-card ${h.key === state.currentHeroKey ? 'current' : ''}" data-select-hero="${escapeHtml(h.key)}">
+          <div class="hero-portrait-wrap">
+            ${h.image
+              ? `<img src="${escapeHtml(h.image)}" alt="${escapeHtml(h.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+                 <span class="hero-mono" style="display:none">${escapeHtml(mono)}</span>`
+              : `<span class="hero-mono">${escapeHtml(mono)}</span>`}
+            ${hasItems ? `<span class="hero-badge-built">БИЛД</span>` : ''}
+          </div>
+          <div class="hero-card-name">${escapeHtml(h.name)}</div>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-select-hero]').forEach(card => {
+      card.onclick = () => {
+        state.currentHeroKey = card.dataset.selectHero;
+        state.selectedCats.clear();
+        const b = getBuild();
+        if (b.categories.length) state.selectedCats.add(b.categories[0].id);
+        state.actionTarget = null;
+        closeModal('hero-modal');
+        renderAll();
+      };
+    });
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function renderBoard() {
+    const board = document.getElementById('main-board');
+    if (state.activeTab === 'build') board.innerHTML = renderBuildTab();
+    else if (state.activeTab === 'weapon') board.innerHTML = renderShopSlotTab('weapon');
+    else if (state.activeTab === 'vitality') board.innerHTML = renderShopSlotTab('vitality');
+    else if (state.activeTab === 'spirit') board.innerHTML = renderShopSlotTab('spirit');
+    else if (state.activeTab === 'search') board.innerHTML = renderSearchTab();
+    else if (state.activeTab === 'abilities') board.innerHTML = renderAbilitiesTab();
+    bindBoardEvents();
+  }
+
+  function bindBoardEvents() {
+    const board = document.getElementById('main-board');
+
+    board.querySelectorAll('.item-card').forEach(card => {
+      card.onclick = (e) => {
+        e.stopPropagation();
+        state.actionTarget = { itemId: card.dataset.itemId, fromCatId: card.dataset.fromCat || null };
+        renderActionBar();
+        renderBoard();
+      };
+    });
+
+    board.querySelectorAll('[data-cat-select]').forEach(box => {
+      box.onclick = (e) => {
+        if (e.target.closest('button') || e.target.closest('textarea') || e.target.closest('.item-card')) return;
+        const id = box.dataset.catSelect;
+        if (state.selectedCats.has(id)) state.selectedCats.delete(id);
+        else state.selectedCats.add(id);
+        updateInvestments();
+        renderBoard();
+      };
+    });
+
+    board.querySelectorAll('[data-cat-note]').forEach(ta => {
+      ta.oninput = () => {
+        const cat = getBuild().categories.find(c => c.id === ta.dataset.catNote);
+        if (cat) { cat.note = ta.value; saveBuilds(); }
+      };
+    });
+
+    board.querySelectorAll('[data-cat-rename]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const cat = getBuild().categories.find(c => c.id === btn.dataset.catRename);
+        if (!cat) return;
+        openDialog({
+          title: 'Переименовать категорию',
+          isInput: true,
+          defaultValue: cat.name,
+          confirmText: 'Сохранить',
+          onConfirm: (val) => {
+            if (!val) return;
+            cat.name = val;
+            saveBuilds();
+            renderAll();
+          }
+        });
+      };
+    });
+
+    board.querySelectorAll('[data-cat-del]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const build = getBuild();
+        const idx = build.categories.findIndex(c => c.id === btn.dataset.catDel);
+        if (idx === -1) return;
+        openDialog({
+          title: 'Удалить категорию?',
+          msg: `Категория «${build.categories[idx].name}» и её список предметов будут удалены.`,
+          confirmText: 'Удалить',
+          onConfirm: () => {
+            state.selectedCats.delete(build.categories[idx].id);
+            build.categories.splice(idx, 1);
+            saveBuilds();
+            renderAll();
+          }
+        });
+      };
+    });
+
+    const titleInput = document.getElementById('build-title-input');
+    if (titleInput) titleInput.oninput = () => { getBuild().title = titleInput.value; saveBuilds(); };
+
+    const addCatBtn = document.getElementById('btn-add-cat');
+    if (addCatBtn) {
+      addCatBtn.onclick = () => {
+        openDialog({
+          title: 'Новая категория',
+          isInput: true,
+          defaultValue: 'Situational',
+          confirmText: 'Создать',
+          onConfirm: (val) => {
+            if (!val) return;
+            const nc = { id: 'c_' + Date.now(), name: val, note: '', items: [] };
+            getBuild().categories.push(nc);
+            state.selectedCats.add(nc.id);
+            saveBuilds();
+            renderAll();
+          }
+        });
+      };
+    }
+
+    const selAllBtn = document.getElementById('btn-select-all-cats');
+    if (selAllBtn) {
+      selAllBtn.onclick = () => {
+        const build = getBuild();
+        if (state.selectedCats.size === build.categories.length) state.selectedCats.clear();
+        else build.categories.forEach(c => state.selectedCats.add(c.id));
+        updateInvestments();
+        renderBoard();
+      };
+    }
+
+    const clearBtn = document.getElementById('btn-clear-build');
+    if (clearBtn) {
+      clearBtn.onclick = () => {
+        openDialog({
+          title: 'Очистить билд?',
+          msg: 'Все предметы во всех категориях текущего героя будут удалены.',
+          confirmText: 'Очистить',
+          onConfirm: () => {
+            getBuild().categories.forEach(c => { c.items = []; });
+            saveBuilds();
+            renderAll();
+          }
+        });
+      };
+    }
+
+    const exBtn = document.getElementById('btn-exchange');
+    if (exBtn) exBtn.onclick = openExchangeModal;
+
+    const gSearch = document.getElementById('global-item-search');
+    if (gSearch) {
+      gSearch.oninput = () => {
+        state.searchQuery = gSearch.value;
+        const pos = gSearch.selectionStart;
+        renderBoard();
+        const el = document.getElementById('global-item-search');
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      };
+    }
+  }
+
+  function renderAll() {
+    renderTopHero();
+    updateInvestments();
+    renderBoard();
+    renderActionBar();
+  }
+
+  // Global Listeners
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.onclick = () => {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      state.activeTab = tab.dataset.tab;
+      state.actionTarget = null;
+      renderAll();
+    };
+  });
+
+  document.getElementById('invest-toggle').onclick = () => {
+    state.investCollapsed = !state.investCollapsed;
+    updateInvestments();
+  };
+
+  document.getElementById('open-hero-modal').onclick = () => {
+    document.getElementById('hero-search-input').value = '';
+    renderHeroModal('');
+    openModal('hero-modal');
+  };
+
+  document.getElementById('hero-search-input').oninput = (e) => renderHeroModal(e.target.value);
+  document.getElementById('btn-refresh-api').onclick = () => syncDeadlockAPI(true);
+  document.getElementById('api-status-pill').onclick = () => showToast(state.apiNote);
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.onclick = () => closeModal(btn.dataset.close);
+  });
+  document.querySelectorAll('.modal-backdrop').forEach(bg => {
+    bg.onclick = (e) => { if (e.target === bg) bg.classList.remove('open'); };
+  });
+
+  // Boot immediately on fallback, then sync API in background
+  loadBuilds();
+  renderAll();
+  syncDeadlockAPI(false);
+})();
+</script>
+</body>
+</html>
